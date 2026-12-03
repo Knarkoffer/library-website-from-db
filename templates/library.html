@@ -27,8 +27,10 @@
         <button type="submit">Add book</button>
       </form>
     </div>
-    {% if request.args.get('ddc') %}
-    <p>DDC {{ request.args['ddc'] }} · <a href="{{ url_for('render_library') }}">Show all books</a></p>
+    {% if request.args.get('ddc') or request.args.get('purchase_year') %}
+    <p>{% if request.args.get('ddc') %}DDC {{ request.args['ddc'] }} · {% endif %}
+       {% if request.args.get('purchase_year') %}Purchase year {{ request.args['purchase_year'] }} · {% endif %}
+       <a href="{{ url_for('render_library') }}">Show all books</a></p>
     {% endif %}
     {% set columns = [('Number', 'No.'), ('Title', 'Title'), ('Author', 'Author'), ('ISBN', 'ISBN'),
                       ('IDLibris', 'Libris ID'), ('OCLCWorkID', 'OCLC Work ID'), ('DDC', 'DDC'),

@@ -2,6 +2,14 @@ from collections.abc import Callable
 from typing import Any
 
 
+def purchase_year_group(purchase_info: str | None) -> str | None:
+    """Return the catalog's year label, including its legacy group for undated books."""
+    if not purchase_info:
+        return "Pre-2018"
+    year = purchase_info.partition("|")[0].strip()[:4]
+    return year if year.isdecimal() and int(year) > 0 else None
+
+
 def sortkeypicker(keynames: list[str]) -> Callable[[dict[str, Any]], list[Any]]:
     """
     Return a key function for sorting dictionaries by multiple fields.

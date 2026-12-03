@@ -2,6 +2,8 @@ import locale
 from collections import Counter
 from typing import Any
 
+from library_website.catalog import purchase_year_group
+
 UNGRAPHABLE_AUTHORS = ["N/A"]
 
 
@@ -128,20 +130,16 @@ def get_library_statistics(books: list[dict[str, Any]]) -> dict[str, Any]:
             else:
                 total_wordcount += round(293 * (page_count * 0.8))
 
-        if book_addinfo:
-            purchase_date = book_addinfo.strip().split("|")[0].strip()
-            book_year = purchase_date[:4]
-            if book_year.isdigit() and int(book_year) > 0:
-                purchase_year_counter[book_year] += 1
-        else:
-            purchase_year_counter["0"] += 1
+        book_year = purchase_year_group(book_addinfo)
+        if book_year:
+            purchase_year_counter[book_year] += 1
 
     total_price = sum(book["Price"] for book in prices)
     prices = sorted(prices, key=lambda book: book["Price"], reverse=True)[:10]
 
     year_in = [
-        {"year": "Pre-2018" if year == "0" else year, "count": count}
-        for year, count in sorted(purchase_year_counter.items())
+        {"year": year, "count": purchase_year_counter[year]}
+        for year in sorted(purchase_year_counter, key=lambda y: (y != "Pre-2018", y))
     ]
 
     my_reading_speed = 300

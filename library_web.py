@@ -21,7 +21,11 @@ from flask import (
 from pymarc import parse_xml_to_array
 from werkzeug.serving import WSGIRequestHandler
 
-from library_website.catalog import ddc_filter_type, filter_books_by_ddc
+from library_website.catalog import (
+    ddc_filter_type,
+    filter_books_by_ddc,
+    purchase_year_group,
+)
 from library_website.config import load_app_config
 from library_website.db import add_book_to_db, book_exists, read_db_to_list
 from library_website.libris import (
@@ -175,8 +179,15 @@ def render_library(go_to_bottom: bool = False) -> Any:
         else:
             filtered_books = filter_books_by_ddc(books, ddc_filter)
     else:
-        print("No ddc ddc_filter, list all books")
         filtered_books = books
+
+    purchase_year = request.args.get("purchase_year")
+    if purchase_year:
+        filtered_books = [
+            book
+            for book in filtered_books
+            if purchase_year_group(book.get("PurchaseInfo")) == purchase_year
+        ]
 
     return render_template(
         "library.html",

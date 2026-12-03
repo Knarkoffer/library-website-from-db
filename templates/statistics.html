@@ -24,6 +24,7 @@
           <li data-label="{{ item[field] }}" data-count="{{ item['count'] }}">
             <span class="swatch" aria-hidden="true" style="background-color: {{ palette[loop.index0 % palette|length] }}"></span>
             {% if series == 'DDCMaster' %}<a class="code" href="{{ url_for('render_library', ddc=item[field]) }}">{{ item[field] }}</a>
+            {% elif series == 'YearIn' %}<a href="{{ url_for('render_library', purchase_year=item[field]) }}">{{ item[field] }}</a>
             {% else %}<span>{{ item[field] }}</span>{% endif %}
             <span class="quantity">{{ item['count'] }}</span>
           </li>
