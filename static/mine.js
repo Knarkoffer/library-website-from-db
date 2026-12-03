@@ -11,10 +11,10 @@ function columnText(cell) {
 const searchText = rows.map(row => Array.from(row.cells, columnText).join(" ").toLowerCase());
 
 function filterBooks() {
-  const term = search.value.trim().toLowerCase();
+  const terms = search.value.toLowerCase().match(/\S+/g) || [];
   let count = 0;
   for (const [index, row] of rows.entries()) {
-    row.hidden = !searchText[index].includes(term);
+    row.hidden = !terms.every(term => searchText[index].includes(term));
     if (!row.hidden) count++;
   }
   counter.textContent = count + (count === 1 ? " book" : " books");
