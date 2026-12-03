@@ -4,11 +4,17 @@ const rows = Array.from(body.rows);
 const counter = document.querySelector("#book_counter");
 const empty = document.querySelector("#empty");
 
+function columnText(cell) {
+  return (cell.querySelector("summary") || cell).textContent.trim();
+}
+
+const searchText = rows.map(row => Array.from(row.cells, columnText).join(" ").toLowerCase());
+
 function filterBooks() {
   const term = search.value.trim().toLowerCase();
   let count = 0;
-  for (const row of rows) {
-    row.hidden = !row.textContent.toLowerCase().includes(term);
+  for (const [index, row] of rows.entries()) {
+    row.hidden = !searchText[index].includes(term);
     if (!row.hidden) count++;
   }
   counter.textContent = count + (count === 1 ? " book" : " books");
@@ -24,7 +30,7 @@ headers.forEach((header, index) => {
     const descending = header.getAttribute("aria-sort") === "ascending";
     headers.forEach(other => other.removeAttribute("aria-sort"));
     header.setAttribute("aria-sort", descending ? "descending" : "ascending");
-    const sorted = rows.map(row => ({ row, key: row.cells[index].textContent }));
+    const sorted = rows.map(row => ({ row, key: columnText(row.cells[index]) }));
     sorted.sort((a, b) => collator.compare(a.key, b.key) * (descending ? -1 : 1));
     const fragment = document.createDocumentFragment();
     sorted.forEach(({ row }) => fragment.append(row));

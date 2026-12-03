@@ -47,7 +47,23 @@
           <tr>
             {% for field, label in columns %}
             {% set value = book.get(field) %}
-            <td>{% if field == 'DDC' and value %}<a href="{{ url_for('render_library', ddc=value) }}">{{ value }}</a>{% elif value is not none %}{{ value }}{% endif %}</td>
+            <td>{% if field == 'Title' %}
+              <details class="book-details">
+                <summary>{{ value or 'Untitled book' }}</summary>
+                {% set purchase = (book.get('PurchaseInfo') or '')|trim %}
+                {% set parts = purchase.split('|') %}
+                <dl>
+                  {% if parts|length == 3 or not purchase %}
+                  <dt>Purchase date</dt><dd>{{ parts[0]|trim or 'Not recorded' }}</dd>
+                  <dt>Purchase price</dt><dd>{{ parts[2]|default('')|trim or 'Not recorded' }}</dd>
+                  {% if parts[1]|default('')|trim %}<dt>Purchased from</dt><dd>{{ parts[1]|trim }}</dd>{% endif %}
+                  {% else %}
+                  <dt>Purchase information</dt><dd>{{ purchase }}</dd>
+                  {% endif %}
+                  <dt>Library origin</dt><dd>{{ book.get('LibraryOrigin') or 'Not recorded' }}</dd>
+                </dl>
+              </details>
+            {% elif field == 'DDC' and value %}<a href="{{ url_for('render_library', ddc=value) }}">{{ value }}</a>{% elif value is not none %}{{ value }}{% endif %}</td>
             {% endfor %}
           </tr>
           {% endfor %}
