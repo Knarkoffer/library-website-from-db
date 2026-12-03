@@ -2,9 +2,21 @@ import re
 import sqlite3
 import time
 from contextlib import closing
+from pathlib import Path
 from typing import Any
 
 import isbnlib
+
+IMPORT_COLUMNS = (
+    "Title",
+    "Author",
+    "ISBN",
+    "IDLibris",
+    "Language",
+    "DDC",
+    "DDCMaster",
+    "Pages",
+)
 
 CULLED_NOTES_PATTERN = re.compile(
     r"(Utgallrad|Culled) [0-9]{4}-[0-9]{2}-[0-9]{2}", re.IGNORECASE
@@ -14,6 +26,11 @@ CULLED_NOTES_PATTERN = re.compile(
 def is_culled_book(notes: Any) -> bool:
     """Return True when a Notes value marks a book as culled."""
     return isinstance(notes, str) and bool(CULLED_NOTES_PATTERN.search(notes))
+
+
+def _connect_readonly(database_path: str) -> sqlite3.Connection:
+    uri = Path(database_path).resolve().as_uri()
+    return sqlite3.connect(f"{uri}?mode=ro", uri=True)
 
 
 def read_db_to_list(database_path: str) -> tuple[list[str], list[dict[str, Any]]]:
@@ -27,7 +44,7 @@ def read_db_to_list(database_path: str) -> tuple[list[str], list[dict[str, Any]]
     print("Reading database to list...")
     booklist = []
 
-    with sqlite3.connect(database_path) as connection:
+    with closing(_connect_readonly(database_path)) as connection:
         cursor = connection.cursor()
         cursor.execute("select * from library")
         field_names = [field[0] for field in cursor.description]
@@ -70,7 +87,7 @@ def book_exists(
     database_path: str, *, isbn: str | None = None, libris_id: str | None = None
 ) -> bool:
     """Check a known identifier before making a Libris request."""
-    with closing(sqlite3.connect(database_path)) as connection:
+    with closing(_connect_readonly(database_path)) as connection:
         return _book_exists(connection, libris_id, isbn)
 
 
@@ -83,6 +100,13 @@ def add_book_to_db(
     The insert is retried when SQLite reports the database is locked, matching
     the existing workflow where the database may be open in another tool.
     """
+    if "Title" not in book_item or book_item.keys() - IMPORT_COLUMNS:
+        raise ValueError("Expected a title and supported book import fields")
+
+    columns = [column for column in IMPORT_COLUMNS if column in book_item]
+    placeholders = ", ".join("?" for _ in columns)
+    query = f"INSERT INTO library ({', '.join(columns)}) VALUES ({placeholders})"
+    values = tuple(book_item[column] for column in columns)
     data_written = False
 
     while not data_written:
@@ -97,13 +121,7 @@ def add_book_to_db(
                     submitted_isbn,
                 ):
                     return False
-                cur = conn.cursor()
-
-                columns = ", ".join(book_item.keys())
-                placeholders = ":" + ", :".join(book_item.keys())
-                query = f"INSERT INTO LIBRARY ({columns}) VALUES ({placeholders})"
-
-                cur.execute(query, book_item)
+                conn.execute(query, values)
 
             data_written = True
             print(f"{book_item['Title']} added to database")

@@ -5,7 +5,12 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
-from library_website.db import add_book_to_db, is_culled_book, read_db_to_list
+from library_website.db import (
+    add_book_to_db,
+    book_exists,
+    is_culled_book,
+    read_db_to_list,
+)
 
 
 class DbTests(unittest.TestCase):
@@ -56,6 +61,32 @@ class DbTests(unittest.TestCase):
             with ThreadPoolExecutor(max_workers=2) as pool:
                 self.assertCountEqual(pool.map(insert, books), [True, False])
             self.assertEqual(len(read_db_to_list(db_path)[1]), 1)
+
+    def test_reads_do_not_create_missing_database(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = os.path.join(temp_dir, "missing.sqlite")
+            with self.assertRaises(sqlite3.OperationalError):
+                read_db_to_list(path)
+            with self.assertRaises(sqlite3.OperationalError):
+                book_exists(path, libris_id="missing")
+            self.assertFalse(os.path.exists(path))
+
+    def test_import_and_lookup_treat_quoted_text_as_data(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = os.path.join(temp_dir, "catalog #1.sqlite")
+            with sqlite3.connect(path) as connection:
+                connection.execute(
+                    "CREATE TABLE library "
+                    "(Title TEXT, IDLibris TEXT, ISBN TEXT, Notes TEXT)"
+                )
+            book = {"Title": "The Printer's Art; A Reader", "IDLibris": "a'b"}
+            self.assertTrue(add_book_to_db(path, book))
+            self.assertTrue(book_exists(path, libris_id="a'b"))
+            self.assertFalse(book_exists(path, libris_id="a"))
+            self.assertEqual(read_db_to_list(path)[1], [book])
+            with self.assertRaises(ValueError):
+                add_book_to_db(path, {"Title": "Second", "Notes": "unexpected"})
+            self.assertEqual(read_db_to_list(path)[1], [book])
 
 
 if __name__ == "__main__":
