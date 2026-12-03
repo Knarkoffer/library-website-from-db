@@ -58,3 +58,49 @@ function drawPie(layout) {
 }
 
 document.querySelectorAll(".pie-layout").forEach(drawPie);
+
+const pace = document.querySelector("#reading-pace");
+const estimate = document.querySelector("#leasure-time");
+const storageKey = "library.readingPace";
+const runPrefix = pace.dataset.run + ":";
+
+function formatReadingTime(hours) {
+  if (hours < 8) {
+    if (hours > 0 && hours < 0.1) return "Less than 0.1 hours";
+    const rounded = Math.round(hours * 10) / 10;
+    return rounded + (rounded === 1 ? " hour" : " hours");
+  }
+  let days = Math.round(hours / 8);
+  const parts = [];
+  for (const [unit, length] of [["year", 365], ["month", 30], ["day", 1]]) {
+    const count = Math.floor(days / length);
+    if (count) parts.push(count + " " + unit + (count === 1 ? "" : "s"));
+    days %= length;
+  }
+  return parts.join(", ");
+}
+
+function updateEstimate() {
+  const wpm = pace.valueAsNumber;
+  estimate.textContent = Number.isSafeInteger(wpm) && wpm > 0
+    ? formatReadingTime(Number(estimate.dataset.words) / wpm / 60)
+    : "—";
+}
+
+try {
+  const saved = localStorage.getItem(storageKey);
+  pace.value = saved?.startsWith(runPrefix) ? saved.slice(runPrefix.length) : pace.defaultValue;
+} catch {
+  pace.value = pace.defaultValue;
+}
+updateEstimate();
+pace.addEventListener("input", () => {
+  updateEstimate();
+  if (Number.isSafeInteger(pace.valueAsNumber) && pace.valueAsNumber > 0) {
+    try {
+      localStorage.setItem(storageKey, runPrefix + pace.value);
+    } catch {
+      // The live estimate also works when browser storage is disabled.
+    }
+  }
+});

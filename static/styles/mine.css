@@ -73,6 +73,23 @@ footer { margin-top: 18px; font-size: .85rem; }
 .totals { padding: 1rem 0; border-block: 1px solid var(--green); }
 .totals dt { color: #53574e; }
 .totals dd { margin: .25rem 0; font: 1.7rem var(--serif); }
+#reading-pace {
+  appearance: textfield;
+  width: 3ch;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: .2em;
+}
+@supports (field-sizing: content) {
+  #reading-pace { field-sizing: content; min-width: 2ch; width: auto; }
+}
+#reading-pace::-webkit-inner-spin-button,
+#reading-pace::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .totals, .rankings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rankings table { min-width: 0; }
 .rankings th { width: auto; }

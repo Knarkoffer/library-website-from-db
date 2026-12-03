@@ -3,8 +3,9 @@
 {% block content %}
   <dl class="totals">
     <div><dt>Estimated words</dt><dd>{{ library_statistics['Words'] }}</dd></div>
-    <div><dt>Estimated leasure time</dt><dd>{{ library_statistics['ReadtimeCalculated'] or (library_statistics['ReadtimeHours'] ~ ' hours') }}</dd>
-      <small>At 300 words per minute, eight hours a day.</small></div>
+    <div><dt>Estimated leasure time</dt><dd id="leasure-time" aria-live="polite" data-words="{{ library_statistics['WordCount'] }}">{{ library_statistics['ReadtimeCalculated'] or (library_statistics['ReadtimeHours'] ~ ' hours') }}</dd>
+      <small>At <label><input id="reading-pace" type="number" min="1" step="1" autocomplete="off"
+        data-run="{{ app_run_id }}" value="{{ library_statistics['DefaultWpm'] }}"> words per minute</label>, eight hours a day.</small></div>
   </dl>
   {% set palette = ['#285741', '#b97647', '#879958', '#557584', '#cead61', '#916470',
                     '#abc2ad', '#716145', '#a39bae', '#648c80', '#dfad91', '#a69c69'] %}

@@ -152,6 +152,8 @@ def get_library_statistics(books: list[dict[str, Any]]) -> dict[str, Any]:
         "Prices": prices,
         "Paid": format_with_separators(total_price),
         "Words": format_with_separators(total_wordcount),
+        "WordCount": total_wordcount,
+        "DefaultWpm": my_reading_speed,
         "ReadtimeHours": format_with_separators(readtime_hours),
         "ReadtimeCalculated": get_display_time(readtime_days),
         "YearIn": year_in,

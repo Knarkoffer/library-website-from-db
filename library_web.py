@@ -58,6 +58,7 @@ SSL_CERT = settings.ssl_cert
 SSL_KEY = settings.ssl_key
 
 app = Flask(__name__)
+APP_RUN_ID = os.urandom(12).hex()
 
 
 @app.context_processor
@@ -203,7 +204,9 @@ def render_statistics() -> Any:
     print("rendering stats")
     _, books = refresh_library_cache_if_needed()
     return render_template(
-        "statistics.html", library_statistics=get_library_statistics(books)
+        "statistics.html",
+        library_statistics=get_library_statistics(books),
+        app_run_id=APP_RUN_ID,
     )
 
 
