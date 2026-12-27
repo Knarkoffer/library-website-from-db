@@ -1,6 +1,6 @@
 # Library Website From DB
 
-A small Flask web app for browsing and maintaining a personal library catalog stored in a local SQLite database. It renders searchable book lists, collection statistics, and Dewey Decimal Classification references, and can add Swedish books by resolving ISBNs through Libris MARC records.
+A small Flask web app for browsing and maintaining a personal library catalog stored in a local SQLite database. It renders searchable book lists, collection statistics, and Dewey Decimal Classification references, and can add Swedish books by resolving ISBNs through Libris JSON-LD records.
 
 ## Features
 
@@ -8,8 +8,8 @@ A small Flask web app for browsing and maintaining a personal library catalog st
 - Filter the catalog by Dewey Decimal Classification (`DDC`) or top-level `DDCMaster` category.
 - View collection statistics for languages, DDC categories, purchase years, top authors, paid totals, and estimated reading time.
 - Browse Dewey Decimal reference data in English or Swedish.
-- Add books by ISBN or Libris ID using Libris MARC XML data.
-- Cache downloaded MARC XML files under the configured library folder.
+- Add books by ISBN or Libris ID using Libris JSON-LD data.
+- Cache downloaded JSON-LD files under the configured library folder.
 - Hide culled books when `Notes` matches `Culled YYYY-MM-DD` or `Utgallrad YYYY-MM-DD`.
 
 ## Requirements
@@ -50,7 +50,7 @@ web:
     ssl_key: /path/to/key.pem
 ```
 
-`library_name` is displayed in page titles and headings. `library_path` should point to the directory that contains the SQLite database. The app also expects a `MARC-files` directory inside that same library path for cached Libris MARC XML records.
+`library_name` is displayed in page titles and headings. `library_path` should point to the directory that contains the SQLite database. The app automatically creates a `JSON-LD-files` directory inside that same library path for cached Libris JSON-LD records.
 
 ## Running
 

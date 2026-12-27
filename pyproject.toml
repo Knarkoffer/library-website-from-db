@@ -12,7 +12,6 @@ dependencies = [
     "Flask==3.1.1",
     "PyYAML==6.0.2",
     "isbnlib==3.10.14",
-    "pymarc==5.3.1",
     "requests==2.32.4",
 ]
 [project.optional-dependencies]

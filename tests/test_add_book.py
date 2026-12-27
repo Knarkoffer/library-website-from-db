@@ -1,3 +1,4 @@
+import json
 import runpy
 import shutil
 import sqlite3
@@ -25,7 +26,7 @@ class AddBookTests(unittest.TestCase):
             library_name="Test Library",
             library_path=directory.name,
             library_database_path=str(self.db),
-            marc_path=directory.name,
+            jsonld_path=directory.name,
             host_ip="127.0.0.1",
             host_port=5149,
             debug_mode=True,
@@ -51,20 +52,14 @@ class AddBookTests(unittest.TestCase):
         return response.get_data(as_text=True)
 
     def cache_record(self, libris_id, isbn=None):
-        isbn_field = (
-            '<datafield tag="020" ind1=" " ind2=" ">'
-            f'<subfield code="a">{isbn}</subfield></datafield>'
-            if isbn
-            else ""
-        )
-        (self.root / f"{libris_id}.xml").write_text(
-            '<collection xmlns="http://www.loc.gov/MARC21/slim"><record>'
-            "<leader>00000nam a2200000 a 4500</leader>"
-            '<datafield tag="245" ind1="1" ind2="0">'
-            '<subfield code="a">Test book</subfield></datafield>'
-            + isbn_field
-            + "</record></collection>",
-            encoding="utf-8",
+        resource = {"@id": "book", "hasTitle": [{"mainTitle": "Test book"}]}
+        if isbn:
+            resource["identifiedBy"] = [{"@type": "ISBN", "value": isbn}]
+        data = {
+            "@graph": [{"@type": "Record", "mainEntity": {"@id": "book"}}, resource]
+        }
+        (self.root / f"{libris_id}.jsonld").write_text(
+            json.dumps(data), encoding="utf-8"
         )
 
     @patch("library_website.libris.requests.get")
@@ -115,7 +110,7 @@ class AddBookTests(unittest.TestCase):
             )
 
     @patch("library_website.libris.requests.get")
-    def test_libris_form_checks_marc_isbn_and_allows_replacing_culled_book(self, get):
+    def test_libris_form_checks_jsonld_isbn_and_allows_replacing_culled_book(self, get):
         with sqlite3.connect(self.db) as connection:
             connection.execute(
                 "INSERT INTO library (ISBN, IDLibris) VALUES (?, ?)",

@@ -15,7 +15,7 @@ class AppConfig:
     library_name: str
     library_path: str
     library_database_path: str
-    marc_path: str
+    jsonld_path: str
     host_ip: str
     host_port: int
     debug_mode: bool
@@ -51,7 +51,7 @@ def load_app_config(config_file: str = DEFAULT_CONFIG_FILE) -> AppConfig:
     library_database_path = os.path.join(
         library_path, config["general"]["database_name"]
     )
-    marc_path = os.path.join(library_path, "MARC-files")
+    jsonld_path = os.path.join(library_path, "JSON-LD-files")
 
     if not os.path.isfile(library_database_path):
         sys.exit(f"File {library_database_path} not accessible")
@@ -60,7 +60,7 @@ def load_app_config(config_file: str = DEFAULT_CONFIG_FILE) -> AppConfig:
         library_name=library_name,
         library_path=library_path,
         library_database_path=library_database_path,
-        marc_path=marc_path,
+        jsonld_path=jsonld_path,
         host_ip=config["web"]["ip"],
         host_port=config["web"]["port"],
         debug_mode=config["web"]["debug_mode"],

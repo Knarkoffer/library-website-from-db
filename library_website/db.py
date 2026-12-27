@@ -42,6 +42,16 @@ def read_db_to_list(database_path: str) -> tuple[list[str], list[dict[str, Any]]
     so templates can treat missing values consistently.
     """
     print("Reading database to list...")
+    try:
+        return _read_db_to_list_once(database_path)
+    except sqlite3.OperationalError as error:
+        if getattr(error, "sqlite_errorcode", 0) & 255 != sqlite3.SQLITE_READONLY:
+            raise
+        time.sleep(0.15)
+        return _read_db_to_list_once(database_path)
+
+
+def _read_db_to_list_once(database_path: str) -> tuple[list[str], list[dict[str, Any]]]:
     booklist = []
 
     with closing(_connect_readonly(database_path)) as connection:

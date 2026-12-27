@@ -2,10 +2,12 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
 from library_website.db import (
+    _connect_readonly,
     add_book_to_db,
     book_exists,
     is_culled_book,
@@ -61,6 +63,23 @@ class DbTests(unittest.TestCase):
             with ThreadPoolExecutor(max_workers=2) as pool:
                 self.assertCountEqual(pool.map(insert, books), [True, False])
             self.assertEqual(len(read_db_to_list(db_path)[1]), 1)
+
+    def test_reload_after_each_addition(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = os.path.join(temp_dir, "library.sqlite")
+            with closing(sqlite3.connect(path)) as conn:
+                conn.execute(
+                    "CREATE TABLE library (Title TEXT, ISBN TEXT, IDLibris TEXT, Notes TEXT)"
+                )
+            for i in (1, 2):
+                self.assertTrue(
+                    add_book_to_db(path, {"Title": str(i), "IDLibris": str(i)})
+                )
+                self.assertEqual(len(read_db_to_list(path)[1]), i)
+            with closing(_connect_readonly(path)) as reader:
+                reader.execute("PRAGMA query_only = OFF")
+                with self.assertRaises(sqlite3.OperationalError):
+                    reader.execute("DELETE FROM library")
 
     def test_reads_do_not_create_missing_database(self):
         with tempfile.TemporaryDirectory() as temp_dir:

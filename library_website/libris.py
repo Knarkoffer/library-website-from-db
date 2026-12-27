@@ -1,9 +1,6 @@
-import binascii
 import json
-import os
 from collections.abc import Callable
 from typing import Any
-from urllib.parse import urlencode
 
 import isbnlib
 import requests
@@ -26,14 +23,6 @@ def get_libris_headers(accept: str | None = None) -> dict[str, str]:
     if accept:
         headers["Accept"] = accept
     return headers
-
-
-def get_file_crc(file_path: str) -> str:
-    """Return the CRC32 checksum of a file as an eight-character hex string."""
-    with open(file_path, "rb") as file_handle:
-        buf = file_handle.read()
-    buf = binascii.crc32(buf) & 0xFFFFFFFF
-    return f"{buf:08X}"
 
 
 def validate_isbn(isbn: str) -> bool:
@@ -115,75 +104,42 @@ def isbn_to_librisid(
     return False, None
 
 
-def download_marc_object(
-    libris_id: str,
-    marc_path: str,
-    debug: Callable[[str], None] = lambda _: None,
-) -> bool:
-    """
-    Download and cache a MARC XML record from Libris for one Libris ID.
+def download_jsonld_object(libris_id, jsonld_path):
+    """Fetch a Libris record and cache only usable JSON-LD."""
+    from .jsonld import interpret_jsonld
+    from pathlib import Path
 
-    libris_id is the Libris record identifier, without the
-    URL prefix. Numeric legacy IDs use http://libris.kb.se/bib/{id}; modern
-    alphanumeric IDs use https://libris.kb.se/{id}. The export endpoint resolves
-    these exact record URIs, even though the request itself always uses HTTPS.
-    """
-    download_successful = False
-
-    marc_file_path = os.path.join(marc_path, libris_id + ".xml")
-
-    if os.path.isfile(marc_file_path):
-        print("File downloaded previously")
-        return True
-
-    record_uri = (
-        f"http://libris.kb.se/bib/{libris_id}"
-        if libris_id.isdecimal()
-        else f"https://libris.kb.se/{libris_id}"
+    identifier = str(libris_id)
+    if not identifier.isalnum():
+        return None
+    path = Path(jsonld_path) / f"{identifier}.jsonld"
+    if path.is_file():
+        try:
+            book = interpret_jsonld(json.loads(path.read_text(encoding="utf-8")))
+            if book:
+                return book
+        except (ValueError, OSError):
+            pass
+    base = "https://libris.kb.se/"
+    url = base + (
+        f"bib/{identifier}" if identifier.isdigit() else f"{identifier}/data.jsonld"
     )
-    query_string = urlencode(
-        {
-            "library": "Foo",
-            "id": record_uri,
-            "format": "marcxml",
-        }
-    )
-    build_url = f"https://libris.kb.se/_compilemarc?{query_string}"
-
     try:
-        marc_request = requests.get(
-            build_url,
-            headers=get_libris_headers("application/xml,*/*;q=0.8"),
+        response = requests.get(
+            url,
+            params={"embellished": "true"},
+            headers=get_libris_headers("application/ld+json"),
             timeout=30,
         )
-        marc_request.raise_for_status()
-    except requests.RequestException as error:
-        debug(f"Could not download MARC XML for {libris_id}: {error}")
-        return False
-
-    content_start = marc_request.content.lstrip()
-    if not (
-        content_start.startswith(b"<?xml") or content_start.startswith(b"<collection")
-    ):
-        debug(f"Libris returned a non-XML response for {libris_id}")
-        return False
-
-    if b"<record" not in marc_request.content:
-        debug(f"Libris returned XML without a MARC record for {libris_id}")
-        return False
-
-    with open(marc_file_path, mode="wb") as file_handle:
-        file_handle.write(marc_request.content)
-
-    if os.path.isfile(marc_file_path):
-        if get_file_crc(marc_file_path) == "49F460FE":
-            debug(
-                f"File downloaded, but empty "
-                f"(This means {libris_id} is an invalid LibrisID)"
-            )
-            debug("Cleans up file")
-            os.remove(marc_file_path)
-        else:
-            download_successful = True
-
-    return download_successful
+        response.raise_for_status()
+        data = response.json()
+        book = interpret_jsonld(data)
+    except (requests.RequestException, ValueError):
+        return None
+    if book:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        except OSError as exc:
+            print(f"Cannot cache Libris record {identifier}: {exc}")
+    return book

@@ -18,7 +18,6 @@ from flask import (
     session,
     url_for,
 )
-from pymarc import parse_xml_to_array
 from werkzeug.serving import WSGIRequestHandler
 
 from library_website.catalog import (
@@ -29,11 +28,10 @@ from library_website.catalog import (
 from library_website.config import load_app_config
 from library_website.db import add_book_to_db, book_exists, read_db_to_list
 from library_website.libris import (
-    download_marc_object,
+    download_jsonld_object,
     isbn_to_librisid,
     validate_isbn,
 )
-from library_website.marc import interpret_marc
 from library_website.statistics import get_library_statistics
 
 
@@ -50,7 +48,7 @@ settings = load_app_config()
 LIBRARY_NAME = settings.library_name
 LIBRARY_PATH = settings.library_path
 LIBRARY_DATABASE_PATH = settings.library_database_path
-MARC_PATH = settings.marc_path
+JSONLD_PATH = settings.jsonld_path
 HOST_IP = settings.host_ip
 HOST_PORT = settings.host_port
 DEBUG_MODE = settings.debug_mode
@@ -236,7 +234,7 @@ def add_book() -> Any:
     Add a book by ISBN or Libris ID from the library page form.
 
     The handler validates duplicate input, resolves Swedish ISBNs through
-    Libris, downloads the MARC XML record, parses it into local fields, and
+    Libris, downloads the JSON-LD record, parses it into local fields, and
     inserts the result into the database.
     """
     global db_readtime
@@ -291,49 +289,35 @@ def add_book() -> Any:
         toggle_info_box("ERROR", True, f"LibrisID <b>{libris_id}</b> already in DB")
 
     if libris_id_found and not is_duplicate:
-        print("Fetching corresponding MARC file")
-
-        if download_marc_object(libris_id, MARC_PATH, debug_print):
-            marc_file_path = os.path.join(MARC_PATH, libris_id + ".xml")
-
-            print(f"Loading file {marc_file_path}")
-            try:
-                book_marc_object = parse_xml_to_array(marc_file_path)[0]
-                book = interpret_marc(book_marc_object, debug_print)
-                book["IDLibris"] = libris_id
-                book["Language"] = "Swedish"
-                if submitted_isbn:
-                    book.setdefault("ISBN", submitted_isbn)
-
-            except IndexError:
-                print("Problems reading MARC-file...")
-                book = None
-
-            if book:
-                if add_book_to_db(
-                    LIBRARY_DATABASE_PATH, book, submitted_isbn=submitted_isbn
-                ):
-                    db_readtime = None
-                    print("Added successful, updating session info...")
-
-                    toggle_info_box(
-                        box_type="SUCCESS",
-                        box_visible=True,
-                        box_message=f"<i>{book['Title']}</i> added to database!",
-                    )
-                else:
-                    toggle_info_box(
-                        "ERROR",
-                        True,
-                        "A book with this ISBN or Libris ID is already in DB",
-                    )
+        book = download_jsonld_object(libris_id, JSONLD_PATH)
+        if book:
+            book["IDLibris"] = libris_id
+            book["Language"] = "Swedish"
+            if submitted_isbn:
+                book.setdefault("ISBN", submitted_isbn)
+            if add_book_to_db(
+                LIBRARY_DATABASE_PATH, book, submitted_isbn=submitted_isbn
+            ):
+                db_readtime = None
+                print("Added successful, updating session info...")
+                toggle_info_box(
+                    box_type="SUCCESS",
+                    box_visible=True,
+                    box_message=f"<i>{book['Title']}</i> added to database!",
+                )
+            else:
+                toggle_info_box(
+                    "ERROR",
+                    True,
+                    "A book with this ISBN or Libris ID is already in DB",
+                )
         else:
             print(f"Download failed for LibrisID {libris_id}")
             toggle_info_box(
                 box_type="ERROR",
                 box_visible=True,
                 box_message=(
-                    f"Could not download the MARC record for LibrisID "
+                    f"Could not download the JSON-LD record for LibrisID "
                     f"<b>{libris_id}</b>. Libris may be unavailable or the record "
                     "may not exist. Please try again later."
                 ),

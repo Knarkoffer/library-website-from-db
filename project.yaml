@@ -14,7 +14,7 @@ tags:
   - isbn
   - library
   - libris
-  - marc
+  - json-ld
   - personal-library
   - web-app
 libraries:
@@ -35,7 +35,6 @@ libraries:
     - json
     - locale
     - os
-    - pymarc:parse_xml_to_array
     - random
     - re
     - requests
