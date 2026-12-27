@@ -73,6 +73,7 @@ footer { margin-top: 18px; font-size: .85rem; }
 .totals { padding: 1rem 0; border-block: 1px solid var(--green); }
 .totals dt { color: #53574e; }
 .totals dd { margin: .25rem 0; font: 1.7rem var(--serif); }
+.totals .estimate-note { font: inherit; font-size: smaller; }
 #reading-pace {
   appearance: textfield;
   width: 3ch;

@@ -97,6 +97,8 @@ def get_library_statistics(books: list[dict[str, Any]]) -> dict[str, Any]:
     purchase_year_counter: Counter[str] = Counter()
     all_authors = []
     prices = []
+    books_with_price = 0
+    books_with_pages = 0
     total_wordcount = 0
 
     for book in books:
@@ -119,12 +121,17 @@ def get_library_statistics(books: list[dict[str, Any]]) -> dict[str, Any]:
             and book_addinfo.count("|") == 2
             and book_addinfo.strip().upper().endswith("SEK")
         ):
-            book_price = book_addinfo.split("|")[-1].replace("SEK", "").strip()
-            if book_price.isdigit() and int(book_price) > 0:
-                prices.append({"Title": book["Title"], "Price": int(book_price)})
+            price_field = book_addinfo.rsplit("|", 1)[1].strip().upper()
+            amount = price_field.removesuffix("SEK").strip()
+            if amount.isdecimal():
+                books_with_price += 1
+                price = int(amount)
+                if price > 0:
+                    prices.append({"Title": book["Title"], "Price": price})
 
-        page_count = book.get("Pages", None)
-        if page_count:
+        pages = str(book.get("Pages", "")).strip()
+        if pages.isdecimal() and (page_count := int(pages)) > 0:
+            books_with_pages += 1
             if book.get("Notes", None) == "Barn":
                 total_wordcount += round(29.3 * (page_count * 0.8))
             else:
@@ -147,6 +154,9 @@ def get_library_statistics(books: list[dict[str, Any]]) -> dict[str, Any]:
     readtime_days = round(total_wordcount / (my_reading_speed * 60) / 8)
 
     return {
+        "BookCount": len(books),
+        "BooksWithPages": books_with_pages,
+        "BooksWithPrice": books_with_price,
         "Languages": _counter_to_template_list(language_counter, "language"),
         "DDCMaster": _counter_to_template_list(ddcmaster_counter, "DDCMaster"),
         "Prices": prices,

@@ -1,8 +1,11 @@
 {% extends 'report.html' %}
 {% block title %}Library statistics{% endblock %}
 {% block content %}
+  {% set total = library_statistics['BookCount'] %}
+  {% set collection_size = total ~ (' book' if total == 1 else ' books') %}
   <dl class="totals">
-    <div><dt>Estimated words</dt><dd>{{ library_statistics['Words'] }}</dd></div>
+    <div><dt>Estimated words</dt><dd>{{ library_statistics['Words'] }}</dd>
+      <dd class="estimate-note">Word and time estimates use page counts from {{ library_statistics['BooksWithPages'] }} of {{ collection_size }}.</dd></div>
     <div><dt>Estimated leasure time</dt><dd id="leasure-time" aria-live="polite" data-words="{{ library_statistics['WordCount'] }}">{{ library_statistics['ReadtimeCalculated'] or (library_statistics['ReadtimeHours'] ~ ' hours') }}</dd>
       <small>At <label><input id="reading-pace" type="number" min="1" step="1" autocomplete="off"
         data-run="{{ app_run_id }}" value="{{ library_statistics['DefaultWpm'] }}"> words per minute</label>, eight hours a day.</small></div>
@@ -54,7 +57,8 @@
     {% endfor %}
   </div>
   <dl class="totals">
-    <div><dt>Total spent</dt><dd>{{ library_statistics['Paid'] }} SEK</dd></div>
+    <div><dt>Total spent</dt><dd>{{ library_statistics['Paid'] }} SEK</dd>
+      <dd class="estimate-note">Purchase price recorded for {{ library_statistics['BooksWithPrice'] }} of {{ collection_size }}.</dd></div>
   </dl>
   <script defer src="{{ url_for('static', filename='statistics.js') }}"></script>
 {% endblock %}
